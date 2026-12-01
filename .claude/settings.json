@@ -138,7 +138,6 @@
       "PowerShell(shutdown*)",
       "PowerShell(format*)",
       "PowerShell(diskpart*)",
-      "PowerShell(Stop-Process*)",
       "PowerShell(taskkill*)",
       "PowerShell(Set-ExecutionPolicy*)",
       "PowerShell(Remove-ItemProperty*)",
@@ -147,6 +146,9 @@
       "PowerShell(reg add*)",
       "PowerShell(Invoke-Expression*)",
       "PowerShell(iex*)"
+    ],
+    "ask": [
+      "PowerShell(Stop-Process*)"
     ],
     "disableBypassPermissionsMode": "disable"
   }
