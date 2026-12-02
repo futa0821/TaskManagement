@@ -90,7 +90,7 @@
 ### 4.3 データベース・開発環境
 | 項目 | 採用 | バージョン | 状態 | 選定理由 |
 |---|---|---|---|---|
-| DB | PostgreSQL | 17(Docker イメージ `postgres:17`) | 導入済み | 指定。実務で広く使われる。設計時は16系としたが、実際の構築(`docker-compose.yml`)では 17 を使っている |
+| DB | PostgreSQL | 17(Docker イメージ `postgres:17`。実測 17.12) | 導入済み | 指定。実務で広く使われる。設計時は16系としたが、実際の構築(`docker-compose.yml`)では 17 を使っている |
 | DBの起動 | Docker Compose(Docker) | Compose v5.7.0 / Docker 29.9.3 | 導入済み | PostgreSQL のインストール作業を避け、`docker compose up -d` で同じ環境を再現できる。設定は `docker-compose.yml` |
 | フロントの実行環境 | Node.js | 26.13.1(LTS) | 導入済み | npm と Vite を動かすために必要。バックエンド(サーバー側)には使わない |
 | ソース管理 | Git / GitHub | Git 2.55.0 | 導入済み | 構成は backend/、frontend/、docker-compose.yml、docs/。運用ルールは `CLAUDE.md` |
