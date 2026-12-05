@@ -49,6 +49,19 @@ description: TaskManagement のバックエンド(Spring Boot)やフロントエ
    なお `frontend/vite.config.ts` には `strictPort: true` を入れてある。5173 が使用中だと、Vite は別ポートへ移らず `Port 5173 is already in use` というエラーで止まる。これも「競合」なので、手順2〜に進む。
    `Stop-Process` は、権限設定で「実行のたびに確認」になっている。確認画面が出たら、手順2で報告したプロセスであることをユーザーに見てもらってから許可してもらう。
 
+## 作業が終わってサーバーを止めるとき
+`npm run dev` は「npm → cmd.exe → node(Vite)」の 3 段で動く。外側の npm だけ止めても、本物の Vite(node)が残り、5173 を使い続ける。
+
+1. 手順1のコマンドで、8080 と 5173 を使っている PID とプロセス名を調べる。
+2. **プロセス名が node / java であることを確認してから**、その PID を `Stop-Process` で止める。
+   PID は使い回されるため、名前を見ずに止めない(例: `vmms.exe` は Windows の仮想マシン管理サービスで、止めてはいけない)。
+3. 手順1をもう一度実行し、ポートが空いたことを確認する。
+
+## 「Found another Vite dev process (PID ...)」で起動できないとき
+- 原因: 前回の Vite が強制終了され、`frontend/node_modules/.vite/lock/` に古い PID が残っている。Windows が PID を別のプログラムに使い回すと、Vite は「まだ動いている」と勘違いして起動を断る。
+- 確認: エラーに出た PID のプロセス名を調べる(`Get-Process -Id <PID>`)。node でなければ、古いロック。
+- 対処: `frontend/node_modules/.vite/lock/` フォルダを削除する(ユーザーに確認してから)。そのあと、手順1から起動し直す。**エラーに出た PID のプロセスを止めてはいけない**(無関係なプロセスの可能性が高い)。
+
 ## 停止できないとき
 `Stop-Process` が権限設定で拒否された場合や、停止に失敗した場合は、**別ポートで逃げずに作業を止める**。
 次を、ユーザーに報告する。
