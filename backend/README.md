@@ -1,6 +1,6 @@
 # TaskManagement バックエンド
 
-Spring Boot で作るバックエンドです。PostgreSQL(Docker)に接続し、カード・列を取得する読み取り用の REST API(GET)があります。画面はありません。
+Spring Boot で作るバックエンドです。PostgreSQL(Docker)に接続し、カード・列を取得する REST API(GET)と、カードを登録する REST API(POST)があります。画面はありません。
 
 ## 技術
 
@@ -48,6 +48,21 @@ Spring Boot で作るバックエンドです。PostgreSQL(Docker)に接続し�
 | `GET /api/columns` | 列の一覧(表示順) |
 | `GET /api/cards` | カードの一覧(列の表示順 → `position` 昇順 → `id` 降順)。`?columnId=2` で列を絞り込める |
 | `GET /api/cards/{id}` | カード1件。存在しない ID は 404 |
+| `POST /api/cards` | カードを登録する。成功は **201 Created**(`Location` ヘッダーに、作ったカードの URL)。入力が不正なら **400** |
+
+### カードの登録(`POST /api/cards`)
+
+受け取る項目は、次の4つだけ。ID・列・`position`・作成日時は、サーバーが決める。
+
+| 項目 | 必須 | ルール |
+|---|---|---|
+| `title` | 必須 | 空白だけは不可。50文字以内 |
+| `description` | 任意 | 500文字以内 |
+| `priority` | 任意 | `高` / `中` / `低` のどれか。省略すると `中` |
+| `dueDate` | 任意 | `2026-12-31` の形式の日付 |
+
+- 登録先は、表示順が先頭の列(未着手)の**一番上**。`position` は、その列の最小値 - 1(列が空なら 1)。0 や負の数になってよい。
+- 入力チェックは、画面とサーバーの両方で行う。サーバー側のチェックは、API が画面を通さず直接呼ばれても、データを守るために必要。
 
 ## 動作確認
 
@@ -62,12 +77,35 @@ Spring Boot で作るバックエンドです。PostgreSQL(Docker)に接続し�
    curl.exe http://localhost:8080/api/cards/9999   # 404 になる
    ```
 
+3. 登録(POST)を確認する。PowerShell 5.1 では、`-d` に JSON を直接書くと、引用符が崩れることがある。**JSON をファイルに書いて渡す**と確実。
+
+   `body.json`(UTF-8 で保存)の中身:
+
+   ```json
+   {"title": "動作確認", "priority": "高", "dueDate": "2026-12-31"}
+   ```
+
+   ```powershell
+   curl.exe -i -X POST http://localhost:8080/api/cards -H "Content-Type: application/json" --data-binary "@body.json"
+   ```
+
+   - 成功: `HTTP/1.1 201`(新しいカードの JSON が返る)
+   - `title` を空(`""`)にしたファイルを渡すと、`HTTP/1.1 400` になり、DB には入らない。
+   - 登録したカードは、バックエンドを再起動しても残る(下の `data.sql` を参照)。
+
 ## テストデータ(`data.sql`)
 
-- `src/main/resources/data.sql` に、列3件とカード10枚のテストデータがある。
+- `src/main/resources/data.sql` に、列3件とカード10枚の初期データがある。
 - **アプリを起動するたびに自動で実行される**(`spring.sql.init.mode: always`)。
-- 先頭で `TRUNCATE`(全データの削除)をしているため、**起動するたびに、DB の全データが消えてテストデータに戻る**。開発・学習用の設定で、本番では使わない。
-- 自動テスト(`.\gradlew.bat test`)の実行時にも同じ処理が動くので、開発用 DB に作ったデータは消える。
+- ただし、**列が1件もないとき(初回)だけ**データを入れる。2回目以降の起動では何もしない(同じ処理を何回実行しても結果が同じ = 冪等)。そのため、**画面から登録したカードは、再起動しても消えない**。
+- 初期データに戻したいときは、DB のボリュームごと作り直す(`docker compose down -v` のあと `docker compose up -d`)。**登録したデータも、すべて消える**。
+- 本番では、`data.sql` のような自動投入は使わず、Flyway のような変更履歴を管理する道具を使う(今後の予定)。
+
+## 自動テストのデータ(`test-data.sql`)
+
+- `src/test/resources/test-data.sql` に、テスト専用のデータ(全データを消してから、列3件とカード10枚)がある。
+- `CardControllerTest` が、各テストの直前に `@Sql` で実行する。`@Transactional` により、テストが終わると元に戻る(ロールバック)。
+- そのため、**自動テスト(`.\gradlew.bat test`)は、開発用 DB のデータに左右されない。テストを実行しても、開発用 DB のデータは消えない**。
 
 ## フォルダ構成
 
@@ -84,14 +122,16 @@ backend/
    │  ├─ service/      処理の手順(Entity から DTO への詰め替えもここ)
    │  ├─ repository/   DB から取り出す係
    │  ├─ entity/       DB のテーブルに対応するクラス
-   │  ├─ dto/          API で返す形のクラス
+   │  ├─ dto/          API で返す形・受け取る形のクラス(入力チェックのルールもここ)
    │  └─ exception/    例外と、404 などへの変換
    ├─ main/resources/
    │  ├─ application.yml   アプリの設定
-   │  └─ data.sql          テストデータ
-   └─ test/java/...         自動テスト(Repository の DB テスト、API のテスト)
+   │  └─ data.sql          初期データ(列が空の初回だけ入れる)
+   └─ test/
+      ├─ java/...          自動テスト(Repository の DB テスト、API のテスト)
+      └─ resources/test-data.sql   テスト専用のデータ
 ```
 
 ## 今後の予定
 
-- カードの追加・編集・削除(CREATE / UPDATE / DELETE)の API
+- カードの編集・削除(UPDATE / DELETE)の API(追加の POST は実装済み)

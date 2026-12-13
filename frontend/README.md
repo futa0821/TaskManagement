@@ -1,6 +1,6 @@
 # TaskManagement フロントエンド
 
-React で作る、カンバンボードの画面です。バックエンドの API からカードと列を取得して、3 列(未着手 / 作業中 / 完了)のボードとして表示します。現在は**表示のみ**で、追加・編集・削除、ドラッグ操作、並べ替えは、これから作ります。
+React で作る、カンバンボードの画面です。バックエンドの API からカードと列を取得して、3 列(未着手 / 作業中 / 完了)のボードとして表示します。未着手の列から**カードを追加**できます。編集・削除、ドラッグ操作、並べ替えは、これから作ります。
 
 全体の説明は、リポジトリ直下の [README.md](../README.md) を参照してください。
 
@@ -53,14 +53,22 @@ React で作る、カンバンボードの画面です。バックエンドの A
 ```
 App
 ├─ Header                    画面上部のヘッダー
-└─ Board                     列とカードを API から取得し、列ごとに振り分ける
-   └─ Column(列ごとに 1 つ)   列の名前と件数、カードの並び
-      └─ CardItem(カードごと)  優先度の色、タイトル、期限
+└─ Board                     列とカードを API から取得し、列ごとに振り分ける。追加の保存もここ
+   ├─ Column(列ごとに 1 つ)   列の名前と件数、カードの並び。未着手列だけ「+ カードを追加」ボタン
+   │  └─ CardItem(カードごと)  優先度の色、タイトル、期限
+   └─ CardFormModal           カード追加の入力モーダル(ボタンを押したときだけ表示)
 ```
 
 1. 画面を開くと、`Board` が `fetchColumns()` と `fetchCards()` を呼び、列とカードをまとめて取得する。
 2. 取得中は「読み込み中...」、失敗したときは「エラー: ...」を表示する。
 3. カードは、`columnId` が一致する列に振り分けて表示する。
+
+カードの追加:
+
+1. 未着手列の「+ カードを追加」で `CardFormModal` を開く。入力欄は、タイトル(必須・50文字)、説明文(500文字)、優先度(初期値「中」)、期限。
+2. タイトルが空(空白だけも含む)なら、通信せずに「タイトルを入力してください」と表示する(サーバー側にも同じチェックがある)。
+3. 保存すると `createCard()` が `POST /api/cards` を呼ぶ。送信中は保存ボタンを押せない(二重登録の防止)。
+4. 成功したら、返ってきたカードを**未着手列の先頭に足して**、モーダルを閉じる(一覧を取り直さない)。失敗したら、モーダルを開いたまま「保存できませんでした。もう一度お試しください」を表示する。
 
 表示のルール(画面設計書の S-01 に沿う):
 
@@ -87,9 +95,9 @@ frontend/
    ├─ main.tsx             起動(画面を index.html に組み込む)
    ├─ App.tsx              画面全体(Header と Board を並べる)
    ├─ index.css            Tailwind の読み込み(`@import "tailwindcss";`)
-   ├─ types/board.ts       Column / Card の型(バックエンドの DTO と同じ形)
-   ├─ api/client.ts        API の呼び出し(fetchColumns / fetchCards)。URL はここにまとめる
-   └─ components/          Header / Board / Column / CardItem
+   ├─ types/board.ts       Column / Card / CardInput の型(Column・Card はバックエンドの DTO と同じ形)
+   ├─ api/client.ts        API の呼び出し(fetchColumns / fetchCards / createCard)。URL はここにまとめる
+   └─ components/          Header / Board / Column / CardItem / CardFormModal
 ```
 
 ## 型とバックエンドの対応
@@ -99,4 +107,5 @@ frontend/
 | 型 | バックエンドの DTO | API |
 |---|---|---|
 | `Column` | `ColumnResponse` | `GET /api/columns` |
-| `Card` | `CardResponse` | `GET /api/cards` |
+| `Card` | `CardResponse` | `GET /api/cards`、`POST /api/cards` の応答 |
+| `CardInput` | `CardCreateRequest` | `POST /api/cards` で送る4項目(タイトル・説明文・優先度・期限) |
