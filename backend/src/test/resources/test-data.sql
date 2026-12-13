@@ -1,0 +1,18 @@
+-- テスト専用のデータ。CardControllerTest が、各テストの直前に実行する。
+-- テストは終わるとロールバックされるので、開発用 DB の中身は元に戻る。
+-- RESTART IDENTITY: 自動採番を 1 に戻し、テストで id を指定できるようにする。
+TRUNCATE TABLE cards, columns RESTART IDENTITY;
+
+INSERT INTO columns (name, display_order) VALUES ('未着手', 1), ('作業中', 2), ('完了', 3);
+
+INSERT INTO cards (column_id, title, description, priority, due_date, position, placed_at, created_at, updated_at) VALUES
+((SELECT id FROM columns WHERE name = '未着手'), '要件定義書を見直す', '機能要件の抜け漏れを確認する', '高', CURRENT_DATE + 3, 1, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '未着手'), '買い物に行く', NULL, '中', NULL, 2, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '未着手'), '請求書を送る', '期限切れのサンプル', '高', CURRENT_DATE - 2, 3, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '未着手'), '部屋の掃除', NULL, '低', CURRENT_DATE + 14, 4, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '作業中'), 'API を実装する', E'GET の API を作る。\n画面は不要。', '高', CURRENT_DATE + 1, 1, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '作業中'), 'README を書く', NULL, '中', CURRENT_DATE, 2, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '作業中'), '英語の勉強', '毎日30分', '低', NULL, 3, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '完了'), 'DB を Docker で用意する', 'PostgreSQL 17', '高', CURRENT_DATE - 7, 1, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '完了'), 'Spring Boot のひな型を作る', NULL, '中', CURRENT_DATE - 10, 2, NOW(), NOW(), NOW()),
+((SELECT id FROM columns WHERE name = '完了'), 'GitHub の運用ルールを決める', 'CLAUDE.md に記載', '中', NULL, 3, NOW(), NOW(), NOW());
